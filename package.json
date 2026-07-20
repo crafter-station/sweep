@@ -1,5 +1,5 @@
 {
-  "name": "@crafter-station/sweep",
+  "name": "@crafter/sweep",
   "version": "0.1.0",
   "description": "Recursively find and delete regenerable dev artifacts (node_modules, .next, .venv, dist, caches) to reclaim disk space.",
   "type": "module",

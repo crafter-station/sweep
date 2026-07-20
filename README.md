@@ -22,10 +22,43 @@ way to get your disk back.
 
 ## Install
 
+### Run it once (no install)
+
+Point it at a folder and it cleans up after itself — nothing left on your machine.
+
 ```bash
-npm install -g @crafter-station/sweep
-# or run without installing
-npx @crafter-station/sweep ~/code
+npx @crafter/sweep ~/code     # npm
+pnpm dlx @crafter/sweep ~/code # pnpm
+bunx @crafter/sweep ~/code    # bun
+yarn dlx @crafter/sweep ~/code # yarn
+```
+
+### Install it globally
+
+Get the `sweep` command everywhere. Pick your package manager:
+
+```bash
+npm  install -g @crafter/sweep
+pnpm add    -g @crafter/sweep
+bun  add    -g @crafter/sweep
+yarn global add @crafter/sweep
+```
+
+### Install with your AI agent 🤖
+
+Using Claude Code, Cursor, or another coding agent? Paste this and let it do the work:
+
+```text
+Install the "sweep" CLI globally from npm (package: @crafter/sweep).
+Detect my package manager (npm / pnpm / bun / yarn) and use it. After installing,
+run `sweep --help` to confirm it works, then show me `sweep -n .` (a dry run that
+deletes nothing) so I can see what it would reclaim in this directory.
+```
+
+Want it to actually free space right away? Follow up with:
+
+```text
+Run `sweep ~/code` and walk me through the interactive tree so I can pick what to delete.
 ```
 
 ## Usage

@@ -7,23 +7,18 @@ regenerate anyway (`node_modules`, `.next`, `.venv`, `dist`, framework caches,
 and more), and opens an interactive tree grouped by project so you can pick
 exactly what to delete, with a live running total.
 
-```
-  sweep  /Users/you/code
-  reclaimable 8.5 GB    selected 8.5 GB (5)
-
-  [x] ▸ maca                                        4.1 GB
-  [~] ▾ build4venezuela                             2.7 GB
-❯     [x] node_modules                              1.0 GB
-      [x] .next                                   883.1 MB
-      [ ] dist                                     27.7 MB   ← build output, off
-  [x] ▸ new-case-pilot                              1.8 GB
-
-  ↑/↓ move  space toggle  ←/→ fold  a all  enter delete  q quit
-```
+![sweep interactive tree](assets/sweep.png)
 
 Everything regenerable starts selected; build output (`dist`/`build`/`out`)
 starts off. Toggle a project to select all its artifacts, or drill in and pick
 individual folders. Press enter to delete only what is checked.
+
+## Why
+
+I built this late one night when my laptop ran out of space and I was too tired
+to hunt down every `node_modules` by hand. I wanted one command that finds the
+junk, shows me what is big, and clears it fast. That is all sweep is: a quick
+way to get your disk back.
 
 ## Install
 

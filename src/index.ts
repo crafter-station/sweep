@@ -39,6 +39,10 @@ export function createProgram(): Command {
       [],
     )
     .option("--no-build-output", "Keep dist/build/out/coverage folders")
+    .option(
+      "--no-interactive",
+      "Skip the tree selector, list and confirm instead",
+    )
     .addOption(
       new Option(
         "--min-size <mb>",
@@ -51,10 +55,11 @@ export function createProgram(): Command {
       "after",
       `
 Examples:
-  sweep                      Preview + confirm in the current directory
-  sweep ~/code               Sweep a specific directory
+  sweep                      Open the interactive tree for the current directory
+  sweep ~/code               Pick what to delete from a project tree
   sweep -n ~/code            Dry run, delete nothing
-  sweep -y ~/code/project    Delete without confirmation
+  sweep -y ~/code/project    Delete everything found, no prompts
+  sweep --no-interactive .   List and confirm instead of the tree
   sweep --no-build-output .  Keep dist/build/out, clean everything else
   sweep --only node_modules  Only sweep node_modules
   sweep --min-size 100 ~/code   Only folders >= 100 MB
@@ -76,6 +81,7 @@ Examples:
       skip: opts.skip ?? [],
       only: (opts.only ?? []).length > 0 ? opts.only : undefined,
       buildOutput: opts.buildOutput,
+      interactive: opts.interactive,
       minSize: opts.minSize,
       json: opts.json,
       quiet: opts.quiet,

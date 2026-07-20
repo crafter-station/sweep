@@ -4,19 +4,26 @@ Recursively find and delete regenerable dev artifacts to reclaim disk space.
 
 `sweep` walks a directory, finds the folders that install and build steps
 regenerate anyway (`node_modules`, `.next`, `.venv`, `dist`, framework caches,
-and more), shows you how much space each one uses largest first, and deletes
-them once you confirm.
+and more), and opens an interactive tree grouped by project so you can pick
+exactly what to delete, with a live running total.
 
 ```
-  sweep ~/code
+  sweep  /Users/you/code
+  reclaimable 8.5 GB    selected 8.5 GB (5)
 
-     4.4 GB  /Users/you/code/app/node_modules
-   926.3 MB  /Users/you/code/app/.next
-    29.2 MB  /Users/you/code/lib/dist
+  [x] ▸ maca                                        4.1 GB
+  [~] ▾ build4venezuela                             2.7 GB
+❯     [x] node_modules                              1.0 GB
+      [x] .next                                   883.1 MB
+      [ ] dist                                     27.7 MB   ← build output, off
+  [x] ▸ new-case-pilot                              1.8 GB
 
-  total: 5.3 GB across 3 folders
-  delete all of the above? [y/N]
+  ↑/↓ move  space toggle  ←/→ fold  a all  enter delete  q quit
 ```
+
+Everything regenerable starts selected; build output (`dist`/`build`/`out`)
+starts off. Toggle a project to select all its artifacts, or drill in and pick
+individual folders. Press enter to delete only what is checked.
 
 ## Install
 
@@ -32,31 +39,45 @@ npx @crafter-station/sweep ~/code
 sweep [path] [options]
 ```
 
-`path` defaults to the current directory. Without `--yes`, sweep always shows
-the full list and asks before deleting anything.
+`path` defaults to the current directory. In a terminal, sweep opens the
+interactive tree by default; `--yes` deletes everything found with no prompt,
+and `--no-interactive` falls back to a flat list plus a single confirmation.
 
 ### Options
 
 | Flag | Description |
 |------|-------------|
 | `-n, --dry-run` | List what would be deleted, delete nothing |
-| `-y, --yes` | Delete without asking for confirmation |
+| `-y, --yes` | Delete everything found without prompting |
 | `-s, --skip <name>` | Skip a category (repeatable, comma-separated) |
 | `--only <name>` | Only these categories (repeatable, comma-separated) |
 | `--no-build-output` | Keep `dist` / `build` / `out` / `coverage` folders |
+| `--no-interactive` | Skip the tree selector, list and confirm instead |
 | `--min-size <mb>` | Only include folders at least this many MB |
 | `--json` | Machine-readable output (default when piped) |
 | `-q, --quiet` | Suppress progress output |
 | `-v, --version` | Print version |
 | `-h, --help` | Show help |
 
+### Keys (interactive mode)
+
+| Key | Action |
+|-----|--------|
+| `↑` / `↓` (or `k` / `j`) | Move |
+| `space` | Toggle the row (a project toggles all its artifacts) |
+| `→` / `←` (or `l` / `h`) | Expand / collapse a project |
+| `a` | Toggle everything |
+| `enter` | Delete what is selected |
+| `q` / `esc` | Cancel, delete nothing |
+
 ### Examples
 
 ```bash
-sweep                      # preview + confirm in the current directory
-sweep ~/code               # sweep a specific directory
+sweep                      # interactive tree for the current directory
+sweep ~/code               # pick what to delete from a project tree
 sweep -n ~/code            # dry run, delete nothing
-sweep -y ~/code/project    # delete without confirmation
+sweep -y ~/code/project    # delete everything found, no prompts
+sweep --no-interactive .   # flat list + single confirmation
 sweep --no-build-output .  # keep dist/build/out, clean everything else
 sweep --only node_modules  # only sweep node_modules
 sweep --min-size 100 ~/code   # only folders >= 100 MB

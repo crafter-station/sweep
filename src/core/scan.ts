@@ -9,6 +9,10 @@ export interface Candidate {
   group: Group;
 }
 
+export interface SizedCandidate extends Candidate {
+  bytes: number;
+}
+
 /**
  * Walk `root` and collect every directory that matches an active category.
  *

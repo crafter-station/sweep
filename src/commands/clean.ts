@@ -1,18 +1,15 @@
-import { rm } from "node:fs/promises";
+import { rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { buildActiveCategories } from "../core/categories.js";
-import { scan } from "../core/scan.js";
+import { groupByProject } from "../core/group.js";
+import { type SizedCandidate, scan } from "../core/scan.js";
 import { dirSize, mapWithConcurrency } from "../core/size.js";
 import { type OutputFormat, resolveFormat } from "../output/format.js";
 import { printJson } from "../output/json.js";
-import {
-  printFreed,
-  printNothing,
-  printReport,
-  type SizedCandidate,
-} from "../output/report.js";
+import { printFreed, printNothing, printReport } from "../output/report.js";
 import { clearStatus, status } from "../ui/status.js";
+import { treeSelect } from "../ui/tree-select.js";
 import { confirm } from "../utils/confirm.js";
 import { isTTY } from "../utils/env.js";
 import { CLIError } from "../utils/errors.js";
@@ -23,9 +20,16 @@ export interface CleanOptions {
   skip: string[];
   only?: string[];
   buildOutput: boolean;
+  interactive: boolean;
   minSize?: number;
   json?: boolean;
   quiet?: boolean;
+}
+
+interface DeleteResult {
+  freedBytes: number;
+  deleted: number;
+  failures: { path: string; error: string }[];
 }
 
 const SIZE_CONCURRENCY = 24;
@@ -78,8 +82,39 @@ export async function runClean(
 
   const totalBytes = items.reduce((sum, c) => sum + c.bytes, 0);
 
-  // Preview. In JSON mode, skip it when we are about to delete right away so
-  // scripts receive a single result object instead of two documents.
+  // Interactive tree: default when there is a real TTY and we are actually
+  // going to delete (not a dry run, not an unattended --yes, not JSON).
+  const canInteract =
+    format === "human" &&
+    options.interactive &&
+    !options.dryRun &&
+    !options.yes &&
+    isTTY() &&
+    Boolean(process.stdin.isTTY);
+
+  if (canInteract) {
+    const projects = groupByProject(root, items);
+    const { cancelled, selected } = await treeSelect(
+      root,
+      projects,
+      totalBytes,
+    );
+    if (cancelled) {
+      console.log("  aborted.\n");
+      return;
+    }
+    if (selected.length === 0) {
+      console.log("  nothing selected.\n");
+      return;
+    }
+    const result = await deleteItems(selected, options.quiet);
+    printFreed(result.freedBytes, result.deleted);
+    reportFailures(result);
+    return;
+  }
+
+  // Non-interactive preview. In JSON mode, skip it when we will delete right
+  // away so scripts receive a single result object instead of two documents.
   const jsonWillDelete = format === "json" && options.yes && !options.dryRun;
   if (format === "human") {
     printReport(items, totalBytes);
@@ -103,10 +138,9 @@ export async function runClean(
     return;
   }
 
-  // Decide whether to proceed. Interactive confirmation is only possible on a
-  // human TTY; in JSON or non-interactive mode we require --yes and otherwise
-  // stop after the preview, so sweep never hangs waiting for input and never
-  // emits a second document after the listing.
+  // Confirmation is only possible on a human TTY; in JSON or non-interactive
+  // mode we require --yes and otherwise stop after the preview, so sweep never
+  // hangs waiting for input and never emits a second document.
   if (!options.yes) {
     if (format === "human" && isTTY()) {
       const ok = await confirm("delete all of the above?");
@@ -119,13 +153,33 @@ export async function runClean(
     }
   }
 
-  // Delete.
+  const result = await deleteItems(items, options.quiet);
+
+  if (format === "json") {
+    printJson({
+      root,
+      dryRun: false,
+      freedBytes: result.freedBytes,
+      deleted: result.deleted,
+      failed: result.failures.length,
+      failures: result.failures,
+    });
+  } else {
+    printFreed(result.freedBytes, result.deleted);
+    reportFailures(result);
+  }
+}
+
+async function deleteItems(
+  items: SizedCandidate[],
+  quiet?: boolean,
+): Promise<DeleteResult> {
   let freedBytes = 0;
   let deleted = 0;
   const failures: { path: string; error: string }[] = [];
 
   for (const item of items) {
-    status(`deleting ${item.path} ...`, options.quiet);
+    status(`deleting ${item.path} ...`, quiet);
     try {
       await rm(item.path, { recursive: true, force: true });
       freedBytes += item.bytes;
@@ -137,27 +191,20 @@ export async function runClean(
       });
     }
   }
-  clearStatus(options.quiet);
+  clearStatus(quiet);
 
-  if (format === "json") {
-    printJson({
-      root,
-      dryRun: false,
-      freedBytes,
-      deleted,
-      failed: failures.length,
-      failures,
-    });
-  } else {
-    printFreed(freedBytes, deleted);
-    if (failures.length > 0) {
-      console.error(`  ${failures.length} folder(s) could not be deleted.\n`);
-    }
+  return { freedBytes, deleted, failures };
+}
+
+function reportFailures(result: DeleteResult): void {
+  if (result.failures.length > 0) {
+    console.error(
+      `  ${result.failures.length} folder(s) could not be deleted.\n`,
+    );
   }
 }
 
 async function assertExists(root: string): Promise<void> {
-  const { stat } = await import("node:fs/promises");
   try {
     const st = await stat(root);
     if (!st.isDirectory()) {

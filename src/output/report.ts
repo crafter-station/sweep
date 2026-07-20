@@ -1,13 +1,8 @@
 import chalk from "chalk";
-import type { Group } from "../core/categories.js";
 import { humanSize } from "../core/format.js";
+import type { SizedCandidate } from "../core/scan.js";
 
-export interface SizedCandidate {
-  path: string;
-  name: string;
-  group: Group;
-  bytes: number;
-}
+export type { SizedCandidate };
 
 /** Human-readable listing: largest first, build output flagged in yellow. */
 export function printReport(items: SizedCandidate[], totalBytes: number): void {

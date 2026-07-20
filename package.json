@@ -1,0 +1,59 @@
+{
+  "name": "@crafter-station/sweep",
+  "version": "0.1.0",
+  "description": "Recursively find and delete regenerable dev artifacts (node_modules, .next, .venv, dist, caches) to reclaim disk space.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Cristian Correa <cris@kebo.app>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crafter-station/sweep.git"
+  },
+  "homepage": "https://github.com/crafter-station/sweep#readme",
+  "bugs": {
+    "url": "https://github.com/crafter-station/sweep/issues"
+  },
+  "keywords": [
+    "cli",
+    "cleanup",
+    "node_modules",
+    "disk-space",
+    "monorepo",
+    "next",
+    "venv",
+    "cache",
+    "reclaim",
+    "devtools"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "sweep": "dist/bin/sweep.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "bun run bin/sweep.ts",
+    "build": "tsup",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run build"
+  },
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "commander": "^14.0.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.2.0",
+    "@types/node": "^22.10.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.7.0"
+  }
+}
